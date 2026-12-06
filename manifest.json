@@ -1,0 +1,1 @@
+{"name": "Visite à blanc", "short_name": "Visite", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#F5F6FA", "theme_color": "#3B5BFD", "lang": "fr", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
