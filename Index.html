@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visite à blanc</title>
+<meta name="theme-color" content="#3B5BFD">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Visite">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<style>
+/* VOICE: un coach de poche, net et rassurant, qu'on utilise d'un pouce
+   IDEA: une app iPhone native : un écran, un gros bouton, deux choix
+   PICTURE: le micro géant et la bulle de la personne qui parle
+   COLOUR and TYPE: blanc nacré, bleu électrique pour l'action, rose pour le médecin, menthe pour le conseiller ; police système (SF)
+   LAYOUT: onglets en bas ; l'accueil ne montre que le choix, la scène, le micro et Terminer */
+:root{color-scheme:light dark;--bg:light-dark(#F5F6FA,#0E1016);--card:light-dark(#FFFFFF,#181B24);--ink:light-dark(#16182A,#F1F2F7);--mut:light-dark(#6A6F85,#9AA0B5);--line:light-dark(#E6E8F0,#272B38);--pri:light-dark(#3B5BFD,#7C93FF);--med:light-dark(#E8457A,#FF7FA4);--coach:light-dark(#0E9F7E,#41D3AB);--soft:light-dark(#EEF1FF,#1E2335)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.page{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 92px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.head h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap;color:var(--mut)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.pill.on i{background:var(--coach)}.pill.off i{background:#F2A33A}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--line);padding:5px;border-radius:18px}
+.seg button{min-height:50px;border:0;border-radius:14px;background:transparent;font-weight:600;font-size:17px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(20,24,60,.10)}
+.opt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.opt select{flex:1 1 150px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;flex-wrap:nowrap}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:42px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:15px;white-space:nowrap}
+</style>
+<main class="page" id="tab-home">
+  <div class="head"><h1>Visite à blanc</h1><span class="pill" id="pill"><i></i><span id="pillTxt">…</span></span></div>
+  <div id="onboard" hidden></div>
+  <div id="homeMain">
+    <div class="seg" role="group" aria-label="Choix">
+      <button type="button" id="kVis" aria-pressed="true">Faire une visite</button>
+      <button type="button" id="kPres" aria-pressed="false">Présentation</button>
+    </div>
+    <div class="opt" id="optVis">
+      <select id="selProf" aria-label="Médecin"></select>
+      <select id="selProd" aria-label="Produit"></select>
+    </div>
+    <div class="chips opt" id="optPres" hidden></div>
+
+<style>
+.stage{margin-top:14px;background:var(--card);border-radius:26px;padding:16px 18px;min-height:190px;display:flex;flex-direction:column;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(20,24,60,.25)}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mut)}
+.who .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:var(--mut)}
+.who.med{color:var(--med)}.who.med .av{background:var(--med)}
+.who.coach{color:var(--coach)}.who.coach .av{background:var(--coach)}
+.who.me{color:var(--pri)}.who.me .av{background:var(--pri)}
+.tm{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:600}
+#line{font-size:clamp(19px,5.2vw,24px);line-height:1.35;font-weight:500;margin-top:10px;white-space:pre-wrap;max-height:34vh;overflow:auto}
+#partial{color:var(--pri);font-weight:500;margin-top:10px;min-height:1.5em;font-size:17px}
+#go{width:176px;height:176px;border-radius:50%;border:0;background:var(--pri);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin:20px auto 0;box-shadow:0 18px 40px -14px var(--pri);transition:transform .12s,background .2s}
+#go:active{transform:scale(.96)}
+#go svg{width:54px;height:54px}
+#go b{font-size:19px;font-weight:700}
+#go.listen{background:var(--coach);animation:ring 1.4s ease-out infinite}
+#go.think{background:var(--mut);box-shadow:none}
+#go.speak{background:var(--med)}
+#go.speakc{background:#7B61FF}
+#go.tap{background:#EE8A1C}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--coach) 55%,transparent)}100%{box-shadow:0 0 0 30px transparent}}
+#goLbl{text-align:center;color:var(--mut);font-size:15px;margin-top:10px;min-height:1.5em}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.trio button{min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.trio button svg{width:20px;height:20px}
+.trio #send{background:var(--pri);color:#fff;border-color:transparent}
+.trio #end{background:var(--ink);color:var(--bg);border-color:transparent}
+.trio #rec.on{background:var(--coach);color:#fff;border-color:transparent}
+.typ{display:flex;gap:8px;margin-top:10px}
+.typ input{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.warn{margin-top:12px;padding:12px 14px;border-radius:14px;background:#FFF1E0;color:#7A4100;font-size:15px}
+.links{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.links button{border:0;background:none;color:var(--pri);font-weight:600;font-size:15px;min-height:40px;padding:0}
+@media(max-width:380px){#go{width:150px;height:150px}}
+</style>
+    <section class="stage" aria-live="polite">
+      <div class="who coach" id="who"><span class="av" id="av">C</span><span id="whoTxt">Conseiller</span><span class="tm" id="tm"></span></div>
+      <div id="line">Choisis « Faire une visite » ou « Présentation », puis touche Démarrer. Ensuite tu n'as plus rien à toucher : tu parles, l'envoi part tout seul quand tu te tais.</div>
+      <div id="partial"></div>
+    </section>
+
+    <button id="go" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b id="goTxt">Démarrer</b></button>
+    <div id="goLbl">Mains libres : une seule touche, à l'arrêt</div>
+
+    <div class="trio">
+      <button type="button" id="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span id="recTxt">Enregistrer</span></button>
+      <button type="button" id="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12l16-8-6 16-2-7z"/></svg>Envoyer</button>
+      <button type="button" id="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span id="endTxt">Terminer</span></button>
+    </div>
+    <form class="typ" id="form"><input id="txt" autocomplete="off" placeholder="Ou écris ici, puis Envoyer"></form>
+    <div class="warn" id="micWarn" hidden></div>
+    <div class="links"><button type="button" id="demoBtn">▶ Voir une démo</button><button type="button" id="helpBtn">Commandes vocales</button></div>
+    <div id="lastDeb"></div>
+  </div>
+</main>
+
+<style>
+.tabp{display:none}
+.tabp.act{display:block}
+.sec{margin-top:18px}
+.sec>h2{font-size:22px;font-weight:700;margin:0 0 10px}
+details.it{background:var(--card);border-radius:18px;margin-bottom:10px;border:1px solid var(--line);overflow:hidden}
+details.it>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;min-height:56px;font-weight:600;font-size:17px}
+details.it>summary::-webkit-details-marker{display:none}
+details.it>summary .tg{flex:none;margin-left:auto;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+details.it>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-left:6px;transition:transform .15s}
+details.it[open]>summary::after{transform:rotate(-135deg)}
+.bd{padding:0 16px 14px}
+.bd h4{margin:12px 0 4px;font-size:14px;color:var(--pri)}
+.bd p{margin:0 0 6px}
+.bd ul{margin:0;padding-left:20px}.bd li{margin:4px 0}
+#fiches .sec:nth-of-type(3) summary{font-size:15px;font-weight:500}
+.st{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin-top:12px}
+.sn{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:10px}
+.vt h4{margin-top:12px}
+.qs{list-style:none;padding:0!important}.qs li{background:var(--soft);border-radius:12px;padding:8px 12px;margin:6px 0;color:var(--pri);font-weight:600}
+.say{min-height:40px;padding:0 14px;border-radius:99px;border:0;background:var(--soft);color:var(--pri);font-weight:600;margin-top:10px}
+.lbl{font-size:13px;color:var(--mut)}
+.deb{background:var(--card);border-radius:20px;padding:16px;border:1px solid var(--line);margin-top:16px}
+.deb .sc{font-size:44px;font-weight:800;color:var(--coach);line-height:1}
+.deb h4{margin:14px 0 4px;font-size:14px;color:var(--coach)}
+.deb ul{margin:0;padding-left:20px}.deb li{margin:5px 0}
+.deb .ok{display:block;color:var(--coach);font-weight:500}
+</style>
+<main class="page tabp" id="tab-fiches">
+  <div class="head"><h1>Fiches</h1></div>
+  <div id="fiches"></div>
+</main>
+<main class="page tabp" id="tab-hist">
+  <div class="head"><h1>Débriefs</h1></div>
+  <div id="histList"></div>
+</main>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.card h3{font-size:17px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row select,.row input[type=password],.row input[type=text]{min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 10px;font-size:16px;max-width:200px}
+.row input[type=checkbox]{width:24px;height:24px}
+.full{grid-template-columns:1fr}
+.full input{max-width:none!important;width:100%}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--pri);color:#fff;font-weight:600}
+.btn.gh{background:var(--soft);color:var(--pri)}
+.small{font-size:14px;color:var(--mut);margin:6px 0 0}
+.file{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--pri);color:#fff;font-weight:600;cursor:pointer}
+.file input{display:none}
+</style>
+<main class="page tabp" id="tab-set">
+  <div class="head"><h1>Réglages</h1></div>
+  <div class="card">
+    <h3>Micro : diagnostic</h3>
+    <div id="diag" class="small" style="margin:0"></div>
+    <div class="row"><button class="btn gh" id="tMic" type="button">Tester le micro</button><button class="btn gh" id="tVoice" type="button">Tester la voix</button></div>
+    <p class="small" id="tOut"></p>
+  </div>
+  <div class="card" id="aiCard">
+    <h3>Intelligence artificielle</h3>
+    <div id="aiBody"></div>
+  </div>
+  <div class="card">
+    <h3>Voix</h3>
+    <div class="row"><label for="vMed">Voix du médecin</label><select id="vMed"></select></div>
+    <div class="row"><label for="vCoach">Voix du conseiller</label><select id="vCoach"></select></div>
+    <div class="row"><label for="rate">Vitesse</label><select id="rate"><option value="0.9">Lente</option><option value="1">Normale</option><option value="1.12">Rapide</option><option value="1.25">Très rapide</option></select></div>
+  </div>
+  <div class="card">
+    <h3>Visite</h3>
+    <div class="row"><label for="dur">Durée maximale</label><select id="dur"><option value="2">2 min</option><option value="3">3 min</option><option value="4">4 min</option><option value="5">5 min</option></select></div>
+    <div class="row"><label for="sil">Envoi automatique quand je me tais depuis</label><select id="sil"><option value="1.2">1,2 s</option><option value="1.8">1,8 s</option><option value="2.5">2,5 s</option><option value="3.5">3,5 s</option></select></div>
+  </div>
+  <div class="card">
+    <h3>Ma base</h3>
+    <p class="small" id="baseInfo"></p>
+    <label class="file" style="margin-top:10px">Importer base.json<input type="file" id="baseFile" accept=".json,application/json"></label>
+  </div>
+  <div class="card" id="cmds">
+    <h3>Commandes vocales</h3>
+    <ul class="small" style="padding-left:18px;margin:0">
+      <li>« Fais-moi la visite d'un angiologue », « … d'un professeur », « … d'un cardiologue que je n'ai jamais vu », « … sur Triplixam »</li>
+      <li>« Visite terminée » : le conseiller fait le débrief</li>
+      <li>« Les études de Triplixam », « Les 3 points de Coveram », « Briefing angiologue », « Lis-moi la visite type 2 », « Le fil des chiffres »</li>
+      <li>« Objections éclair sur Liporosa », puis « fin des objections »</li>
+      <li>« Envoie » à la fin d'une phrase : envoi immédiat</li>
+      <li>« Répète », « Stop » (coupe la voix), « Pause » (arrête l'écoute)</li>
+    </ul>
+  </div>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);min-height:52px;justify-content:center}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-selected=true]{color:var(--pri)}
+</style>
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Entraînement</button>
+  <button type="button" role="tab" data-tab="fiches" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5M8 13h8M8 17h6"/></svg>Fiches</button>
+  <button type="button" role="tab" data-tab="hist" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Débriefs</button>
+  <button type="button" role="tab" data-tab="set" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+</nav>
+
+
+<script>
+{
+/* ================= utilitaires ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g," ").replace(/[^a-z0-9/,.% ]/g," ").replace(/\s+/g," ").trim();
+const clean=s=>String(s||"").replace(/\s*[—–]\s*/g," : ").replace(/\*\*/g,"").replace(/^#+\s*/gm,"").trim();
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LS="vab2-";
+const ls={get(k,d){try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}};
+
+let BASE=window.__BASE||ls.get("base",null);
+const old=ls.get("cfg",{});
+let cfg=Object.assign({key:old.key||"",model:"claude-haiku-5-5",modelDeb:"claude-sonnet-5-5",rate:old.rate||"1",vMed:old.vMed||"",vCoach:old.vCoach||"",dur:old.dur||"5",sil:"1.8"},ls.get("cfg3",{}));
+let hist=ls.get("hist",[]);
+const saveCfg=()=>ls.set("cfg3",cfg);
+
+/* ================= capacités ================= */
+let capSample=null,capTts=null,capDict=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const isStandalone=window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const hasAI=()=>!demo&&(!!capSample||(!!cfg.key&&navigator.onLine));
+const micOK=()=>!!capDict||!!SR;
+
+/* ================= état ================= */
+let kind="visite", visit=null, drill=null, coachHist=[], last={text:"",who:"coach"};
+let session=false, busy=false, streaming=false, needTap=false, demo=false;
+let recOn=false, recWanted=false, manual=false, heard="", dictBase="", silT=null, rec=null, lastErr="", restarts=[];
+let gestureT=0, Q=[], qRun=false, gen=0, speakingWho="", curFin=null, unlocked=false, tick=null;
+
+/* ================= interface ================= */
+function stage(who,text){
+  const w=$("#who"); w.className="who "+who;
+  $("#av").textContent=who==="med"?"Dr":who==="me"?"Moi":"C";
+  $("#whoTxt").textContent=who==="med"?(visit?visit.nom:"Le médecin"):who==="me"?"Toi":"Conseiller";
+  $("#line").textContent=text;
+}
+function ui(){
+  const g=$("#go"); let c="",t="Démarrer",l="Mains libres : une seule touche, à l'arrêt";
+  if(needTap){c="tap";t="Reprendre";l="Le téléphone a coupé le micro : touche une fois pour continuer"}
+  else if(qRun&&speakingWho){c=speakingWho==="med"?"speak":"speakc";t=speakingWho==="med"?"Le médecin parle":"Le conseiller parle";l="Touche pour couper et répondre tout de suite"}
+  else if(busy||streaming){c="think";t="Réflexion…";l=""}
+  else if(recOn){c="listen";t=manual?"J'enregistre":"Je t'écoute";l=manual?"Touche Envoyer quand tu as fini":"Parle : l'envoi part tout seul quand tu te tais"}
+  else if(session){c="";t="Démarrer";l="Session en pause : touche pour reprendre"}
+  else if(kind==="visite"&&!visit&&!drill){l="Touche pour entrer dans le cabinet, puis plus besoin de toucher"}
+  g.className=c; $("#goTxt").textContent=t; $("#goLbl").textContent=l;
+  $("#rec").classList.toggle("on",recOn&&manual); $("#recTxt").textContent=recOn&&manual?"Stop":"Enregistrer";
+  $("#endTxt").textContent=visit?"Fin de visite":demo?"Arrêter":"Terminer";
+  pill();
+}
+function pill(){
+  const p=$("#pill"), on=hasAI();
+  p.className="pill "+(on?"on":"off");
+  $("#pillTxt").textContent=demo?"Démo":capSample?"IA Claude":on?"IA en ligne":navigator.onLine?"Mode simple":"Hors ligne";
+}
+function warn(msg){const w=$("#micWarn");if(!msg){w.hidden=true;return}w.hidden=false;w.textContent=msg}
+function micHelp(code){
+  if(code==="not-allowed")return "Micro refusé. Sur iPhone : Réglages → Safari → Micro → Autoriser, puis recharge la page. En attendant, écris dans le champ puis Envoyer.";
+  if(code==="service-not-allowed")return "La dictée de l'iPhone est désactivée. Réglages → Général → Clavier → Activer Dictée (et Siri activé), puis recharge la page.";
+  if(code==="network")return "La reconnaissance vocale a besoin de réseau. Réessaie quand tu captes.";
+  if(!micOK())return isStandalone?"Le micro ne marche pas depuis l'icône de l'écran d'accueil sur ce téléphone : ouvre l'adresse dans Safari.":"Ce navigateur n'a pas de reconnaissance vocale : utilise Safari sur iPhone ou Chrome sur Android.";
+  return "Le micro ne répond pas ("+(code||"inconnu")+"). Va dans Réglages → Micro : diagnostic.";
+}
+
+/* ================= voix (sortie) ================= */
+function voiceList(){return capTts?["rounded","glassy","buttery","airy"]:("speechSynthesis" in window?speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)).map(v=>v.name):[])}
+function loadVoices(){
+  const vs=voiceList();
+  const fill=(id,def)=>{const s=$("#"+id);s.innerHTML=vs.length?vs.map(v=>`<option>${esc(v)}</option>`).join(""):`<option value="">Voix par défaut</option>`;if(!vs.includes(cfg[id]))cfg[id]=vs[def]||vs[0]||"";s.value=cfg[id]};
+  fill("vMed",0); fill("vCoach",vs.length>1?1:0);
+}
+function unlockAudio(){
+  gestureT=Date.now();
+  if(unlocked)return; unlocked=true;
+  try{if(!capTts&&"speechSynthesis" in window){const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="fr-FR";speechSynthesis.speak(u)}}catch(e){}
+}
+const forSpeech=s=>clean(s).replace(/→/g,", ").replace(/^\s*[-•]\s*/gm,"").replace(/\bvs\b/g,"contre").replace(/(\d),(\d)/g,"$1 virgule $2").replace(/\s{2,}/g," ");
+function chunks(t){const out=[];t.split(/\n+/).forEach(p=>{p=p.trim();while(p.length>200){let i=p.lastIndexOf(". ",200);if(i<50)i=p.lastIndexOf(", ",200);if(i<50)i=200;out.push(p.slice(0,i+1));p=p.slice(i+1).trim()}if(p)out.push(p)});return out}
+function utter(text,who){
+  return new Promise(res=>{
+    let done=false; const fin=()=>{if(!done){done=true;clearTimeout(to);curFin=null;res()}}; curFin=fin;
+    const to=setTimeout(fin,text.length*110+6000);
+    if(capTts){capTts.speak([{text,voice:(who==="med"?cfg.vMed:cfg.vCoach)||undefined,language:"fr"}],{rate:+cfg.rate}).then(fin,fin);return}
+    if(!("speechSynthesis" in window))return fin();
+    const u=new SpeechSynthesisUtterance(text); u.lang="fr-FR"; u.rate=+cfg.rate;
+    const v=speechSynthesis.getVoices().find(x=>x.name===(who==="med"?cfg.vMed:cfg.vCoach)); if(v)u.voice=v;
+    u.onend=fin; u.onerror=fin;
+    try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){fin()}
+  });
+}
+function enqueue(text,who){
+  const t=forSpeech(text); if(!t)return;
+  chunks(t).forEach(c=>Q.push({c,who,g:gen}));
+  if(!qRun)runQ();
+}
+async function runQ(){
+  qRun=true; pauseRec(); ui();
+  while(Q.length){const it=Q.shift(); if(it.g!==gen)continue; speakingWho=it.who; ui(); await utter(it.c,it.who)}
+  speakingWho=""; qRun=false; afterSpeech();
+}
+function afterSpeech(){
+  ui();
+  if(qRun||streaming||busy||demo)return;
+  if(session&&!manual)resumeRec();
+}
+function stopVoice(){gen++;Q.length=0;try{capTts&&capTts.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(curFin)curFin();}
+function say(text,who){text=clean(text);if(!text)return;last={text,who};stage(who,text);enqueue(text,who)}
+const idle=()=>new Promise(r=>{const iv=setInterval(()=>{if(!qRun&&!streaming&&!busy){clearInterval(iv);r()}},150)});
+
+/* ================= micro (entrée) ================= */
+function showHeard(){$("#partial").textContent=heard?("« "+heard+" »"):""}
+function recStart(){
+  if(recOn)return true;
+  heard=""; dictBase=""; showHeard();
+  if(capDict){
+    try{const p=capDict.start();recOn=true;ui();Promise.resolve(p).catch(e=>{recOn=false;lastErr=(e&&e.code)||"dictation";if(recWanted)setNeedTap();diag()});return true}
+    catch(e){lastErr="dictation";return false}
+  }
+  if(!SR){lastErr="unsupported";return false}
+  try{
+    const fromGesture=Date.now()-gestureT<1500;
+    rec=new SR(); rec.lang="fr-FR"; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
+    rec.onresult=onRes;
+    rec.onerror=e=>{lastErr=e.error;diag();if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){if(!fromGesture&&e.error==="not-allowed"){setNeedTap();return}recWanted=false;needTap=false;session=false;manual=false;warn(micHelp(e.error));ui()}};
+    rec.onend=()=>{recOn=false;ui();
+      if(recWanted&&!qRun&&!busy&&!streaming){
+        const now=Date.now(); restarts=restarts.filter(t=>now-t<8000); restarts.push(now);
+        if(restarts.length>4){setNeedTap();return}
+        setTimeout(()=>{if(recWanted&&!recOn&&!qRun&&!busy&&!streaming&&!recStart())setNeedTap()},150);
+      }};
+    rec.start(); recOn=true; ui(); return true;
+  }catch(e){lastErr=String((e&&e.message)||e);recOn=false;return false}
+}
+function onRes(e){
+  if(qRun||busy||streaming)return;
+  const parts=[];
+  for(let i=0;i<e.results.length;i++){const t=(e.results[i][0].transcript||"").trim();if(!t)continue;
+    const prev=parts[parts.length-1]; if(prev&&t.toLowerCase().startsWith(prev.toLowerCase()))parts[parts.length-1]=t; else parts.push(t)}
+  heard=parts.join(" ").replace(/\s+/g," ").trim(); showHeard(); afterHeard();
+}
+function afterHeard(){
+  clearTimeout(silT);
+  if(/\b(envoie|envoyer|envoi)[.!]?$/i.test(norm(heard))){heard=heard.replace(/\s*\b(envoie|envoyer|envoi)[.!]?\s*$/i,"");sendNow();return}
+  if(!manual&&heard)silT=setTimeout(sendNow,(+cfg.sil||1.8)*1000);
+}
+function pauseRec(){
+  recWanted=false; clearTimeout(silT);
+  if(capDict&&recOn){try{capDict.stop()}catch(e){}}
+  if(rec){try{rec.onresult=null;rec.abort()}catch(e){}rec=null}
+  recOn=false;
+}
+function resumeRec(){recWanted=true;needTap=false;if(!recStart())setNeedTap();ui()}
+function setNeedTap(){needTap=true;recWanted=false;ui()}
+function sendNow(){
+  clearTimeout(silT);
+  const typed=$("#txt").value.trim(); if(typed){$("#txt").value=""}
+  const t=(typed||heard).trim(); heard=""; showHeard(); manual=false;
+  pauseRec();
+  if(t)handle(t); else afterSpeech();
+}
+function wireDict(){
+  capDict.onPartial(({text})=>{if(qRun||busy)return;heard=(dictBase+" "+(text||"")).trim();showHeard();afterHeard()});
+  capDict.onFinal(({text})=>{if(qRun||busy)return;dictBase=(dictBase+" "+(text||"")).trim();heard=dictBase;showHeard();afterHeard()});
+  capDict.onState(({state})=>{const was=recOn;recOn=state==="listening";ui();if(was&&!recOn&&recWanted&&!qRun&&!busy)setNeedTap()});
+}
+
+/* ================= IA (avec lecture dès la première phrase) ================= */
+async function aiStream(system,user,o,onDelta){
+  if(capSample){
+    let prev="";
+    const r=await capSample(system+"\n\n"+user,{modelTier:o.tier||"default",cache:false,onText:({text})=>{if(!text||text==="Thinking...")return;if(text.startsWith(prev)){onDelta(text.slice(prev.length));prev=text}}});
+    const full=r.text||prev; if(full.length>prev.length&&full.startsWith(prev))onDelta(full.slice(prev.length)); return full;
+  }
+  if(!cfg.key)throw{code:"nokey"};
+  const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":cfg.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:o.model||cfg.model,max_tokens:o.max||700,stream:!!onDelta,system:[{type:"text",text:system,cache_control:{type:"ephemeral"}}],messages:[{role:"user",content:user}]})});
+  if(!resp.ok){let m="";try{m=(await resp.json()).error.message}catch(e){}throw{code:resp.status===401?"bad_key":resp.status===429?"rate_limited":"http",message:m}}
+  if(!onDelta){const d=await resp.json();return (d.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("")}
+  const rd=resp.body.getReader(), dec=new TextDecoder(); let b="", full="";
+  for(;;){const {value,done}=await rd.read(); if(done)break; b+=dec.decode(value,{stream:true});
+    let i; while((i=b.indexOf("\n"))>=0){const ln=b.slice(0,i).trim(); b=b.slice(i+1);
+      if(!ln.startsWith("data:"))continue; let d; try{d=JSON.parse(ln.slice(5))}catch(e){continue}
+      if(d.type==="content_block_delta"&&d.delta&&d.delta.type==="text_delta"){full+=d.delta.text;onDelta(d.delta.text)}
+      if(d.type==="error")throw{code:"http",message:d.error&&d.error.message}}}
+  return full;
+}
+async function aiSpeak(system,user,o,who,fallback){
+  busy=true; streaming=true; pauseRec(); ui(); $("#partial").textContent="";
+  let pend="", full="", first=true;
+  const flush=s=>{s=clean(s);if(first){s=s.replace(/^(dr|pr|docteur|le m[ée]decin|conseiller)[^:]{0,25}:\s*/i,"").replace(/^["«]\s*/,"");first=false}if(s){last={text:full,who};enqueue(s,who)}};
+  try{
+    await aiStream(system,user,o,d=>{busy=false;full+=d;pend+=d;stage(who,clean(full));
+      let m; while((m=pend.match(/^([\s\S]*?[.!?…])(\s+)/))){flush(m[1]);pend=pend.slice(m[0].length)}});
+    if(pend.trim())flush(pend);
+    streaming=false; busy=false; full=clean(full); last={text:full,who}; if(!qRun)afterSpeech(); else ui();
+    return full;
+  }catch(e){
+    streaming=false; busy=false;
+    if(e&&e.code==="bad_key")say("Ta clé API est refusée, je réponds en mode simple.","coach");
+    const fb=fallback?fallback():""; if(fb)say(fb,who); else afterSpeech();
+    return fb;
+  }
+}
+function parseJSON(t){const m=String(t).match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)}
+
+/* ================= compréhension des demandes ================= */
+function profOf(n,def){
+  if(/angio|vasculaire|aomi|arteriopath/.test(n))return"angio";
+  if(/professeur|\bprof\b|pu ph|chef de service|\bpr\b/.test(n))return"prof";
+  if(/jamais vu|jamais rencontre|jamais visite|nouveau|premiere fois|ne connais pas|ne me connait pas|inconnu/.test(n))return"nouveau";
+  if(/endocrin|diabeto/.test(n))return"endo";
+  if(/pharmac/.test(n))return"pharma";
+  if(/hospitalier|\bchu\b|hopital|clinique/.test(n))return"hosp";
+  if(/liberal|cabinet|cardiologue|cardio\b/.test(n))return"lib";
+  return def;
+}
+function prodOf(n){
+  for(const p of BASE.products){if(p.kw.some(k=>n.includes(k)))return p.id}
+  if(/dyslipid|cholesterol|\bldl\b|statine/.test(n))return"DYS";
+  if(/\bhta\b|hypertension|tension/.test(n))return"HTA";
+  return"";
+}
+const isQuestion=n=>/\?/.test(n)||/(^| )(est ce que|est ce qu|combien|quels?|quelles?|comment|pourquoi|qu est ce|avez vous|pensez vous|etes vous|connaissez vous|selon vous|que pensez|vous voyez|vous prescrivez|vous avez|vous utilisez|vous faites|vous traitez|vous suivez|ne pensez vous|imagine)( |$)/.test(n);
+const isClose=n=>/(quel patient|prochain patient|commencez par|commencer par|essayer|vous pourriez prescrire|je repasse|on fait le point|staff|patient en tete)/.test(n);
+
+function handle(text){
+  text=text.trim(); if(!text)return;
+  const n=norm(text);
+  stage("me",text);
+  if(n.length<30&&/^(stop|silence|tais toi|chut|coupe)/.test(n)){stopVoice();afterSpeech();return}
+  if(n.length<30&&/^(pause|arrete d ecouter|fin de session|arrete la session)/.test(n)){session=false;pauseRec();ui();say("Je fais une pause. Touche Démarrer pour reprendre.","coach");return}
+  if(n.length<30&&/^(repete|repeter|redis|tu peux repeter)/.test(n)){if(last.text)enqueue(last.text,last.who);else afterSpeech();return}
+  if(visit){
+    if(/(visite|rdv|rendez vous|entretien) (est )?termine|fin de (la )?visite|termine la visite|^termine$|^fin$/.test(n)){debrief();return}
+    doctorTurn(text);return;
+  }
+  if(drill){
+    if(/(fin|stop|arrete|termine|assez).{0,25}(objection|entrainement|exercice)|^(termine|fin|c est fini|on arrete)$/.test(n)){drill=null;ui();say("Fin des objections éclair. Dis-moi ce que tu veux faire ensuite.","coach");return}
+    drillTurn(text);return;
+  }
+  if(/objection/.test(n)&&/(eclair|entraine|serie|enchaine|teste|pose moi|balance|fais moi|lance)/.test(n)){startDrill(prodOf(n));return}
+  if(/visite (type|modele)|deroule/.test(n)){setKind("pres");present(text);return}
+  const wantVisit=/(fais|fait|lance|commence|simule|demarre|nouvelle|refais|on fait|je veux|entraine|recommence)[^.]{0,40}\b(visite|rendez vous|rdv)\b|\bvisite (d un|d une|chez|avec|du|de)\b/.test(n);
+  const wantBrief=/brief|prepare moi|je suis (un|une)|quelles questions|questions (a|que je dois) poser|sur quoi/.test(n);
+  if(wantVisit&&!wantBrief){setKind("visite");startVisit(profOf(n,$("#selProf").value||"lib"),prodOf(n)||$("#selProd").value);return}
+  present(text);
+}
+
+/* ================= visite ================= */
+function startVisit(pk,prod){
+  stopVoice(); clearInterval(tick); drill=null;
+  if(pk==="hasard")pk=pick(Object.keys(BASE.profils));
+  const P=BASE.profils[pk]||BASE.profils.lib;
+  let pool=P.obj.map(id=>BASE.objections.find(o=>o.id===id)).filter(Boolean);
+  if(prod){const f=BASE.objections.filter(o=>o.p===prod||o.g===prod);if(f.length)pool=shuffle(f).slice(0,3).concat(pool)}
+  const objs=[...new Set(shuffle(pool.slice(0,prod?3:pool.length)))].slice(0,2);
+  const noms=pk==="prof"?["Pr Delmas","Pr Rivière","Pr Valette"]:pk==="pharma"?["M. Castan","Mme Pujol","M. Arnaud"]:["Dr Bernard","Dr Fabre","Dr Roux","Dr Mercier","Dr Vidal","Dr Combes","Dr Fournier"];
+  visit={pk,P,prod,nom:pick(noms),temper:pick(["pressé, phrases très courtes","sceptique, veut des preuves","cordial mais attaché à ses habitudes","très scientifique","fatigué mais honnête"]),objs,queue:objs.slice(),cur:null,tries:0,handled:[],ri:0,t0:Date.now(),dur:+cfg.dur*60,turns:[],ended:false};
+  tick=setInterval(()=>{if(visit)$("#tm").textContent=fmt((Date.now()-visit.t0)/1000)+" / "+fmt(visit.dur)},500);
+  visit.turns.push({w:"Médecin",t:P.open});
+  say(P.open,"med");
+}
+const transcript=v=>v.turns.map(x=>x.w+" : "+x.t).join("\n");
+async function doctorTurn(text){
+  const v=visit; v.turns.push({w:"Camille",t:text});
+  const el=(Date.now()-v.t0)/1000, over=el>=v.dur;
+  let r;
+  if(!hasAI()){r=doctorOffline(text,el,over);say(r,"med")}
+  else{
+    const note=over?"Le temps est écoulé : réagis très brièvement puis prends congé poliment, un patient attend. Deux phrases maximum.":el>=v.dur-60?"Il reste moins d'une minute : écourte, un patient attend.":"";
+    const sys=`Tu joues un médecin français dans une simulation de visite médicale qui entraîne Camille Lacroix, déléguée médicale spécialiste en cardiologie des Laboratoires Servier en Occitanie. Ta réplique est lue à voix haute.
+TON PERSONNAGE : ${v.nom}, ${v.P.pers}. Tempérament : ${v.temper}.
+OBJECTIONS À PLACER NATURELLEMENT, une à la fois, pas dès la première réplique : ${v.objs.map((o,i)=>(i+1)+") "+o.doc).join(" ")}
+${v.prod?"La visite tourne surtout autour de "+(v.prod==="DYS"?"la dyslipidémie":v.prod==="HTA"?"l'hypertension":v.prod)+".":""}
+RÈGLES : reste toujours dans ton rôle, ne commente jamais sa performance. Parle comme à l'oral : 1 à 3 phrases courtes, 40 mots maximum, pas de liste, pas de markdown, pas de didascalie, pas de nom devant ta réplique, jamais de tiret cadratin. Réponds à ses questions de découverte avec des détails crédibles sur ta patientèle. Tu ne cèdes que si elle répond à ton objection avec un argument solide (étude, chiffre, bénéfice patient) ; sinon relance ou reste sur ta position. Si elle demande un engagement précis après avoir été convaincante, accepte en citant un profil de patient ; sinon reste évasif. Si elle dit quelque chose de douteux ou hors AMM, demande la source.`;
+    r=await aiSpeak(sys,`Durée maximale ${v.dur/60} minutes, temps écoulé ${fmt(el)}. ${note}\nTRANSCRIPTION :\n${transcript(v)}\nRéplique suivante du médecin :`,{max:200,tier:"quick"},"med",()=>doctorOffline(text,el,over));
+  }
+  if(visit!==v)return;
+  v.turns.push({w:"Médecin",t:r});
+  if(over){await idle();debrief()}
+}
+function nextObj(v){
+  const all=norm(v.turns.filter(x=>x.w==="Camille").map(x=>x.t).join(" "));
+  const ids=BASE.products.filter(p=>p.kw.some(k=>all.includes(k))).map(p=>p.id);
+  const gs=BASE.products.filter(p=>ids.includes(p.id)).map(p=>p.g);
+  if(v.prod){ids.push(v.prod);gs.push(v.prod)}
+  const used=new Set(v.handled.map(h=>h.o.id));
+  let i=v.queue.findIndex(o=>ids.includes(o.p));
+  if(i<0&&ids.length){const alt=shuffle(BASE.objections).find(o=>ids.includes(o.p)&&!used.has(o.id)&&!v.queue.includes(o));if(alt){v.queue.shift();v.queue.unshift(alt);i=0}}
+  if(i<0)i=v.queue.findIndex(o=>gs.includes(o.g));
+  if(i<0)i=0;
+  return v.queue.splice(i,1)[0];
+}
+function doctorOffline(text,el,over){
+  const v=visit,n=norm(text);
+  if(v.cur){
+    const hits=v.cur.keys.filter(k=>n.includes(k)).length;
+    const r={o:v.cur,ans:text,hits,acc:/^(je comprends|vous avez raison|c est vrai|effectivement|tout a fait|bien sur)/.test(n),q:isQuestion(n)};
+    if(hits>=2||v.tries>=1){v.handled.push(r);v.cur=null;v.tries=0;
+      if(over)return "Bon, je dois vous laisser, un patient m'attend. Merci Camille.";
+      return hits>=2?pick(["D'accord, c'est un vrai argument.","Bon, je retiens l'idée.","Effectivement, je n'avais pas ce chiffre en tête.","Admettons, c'est intéressant."]):"Je ne suis pas vraiment convaincu, mais passons.";}
+    v.tries++; return pick(["Oui, mais concrètement ?","Vous avez une étude là-dessus ?","Mouais. Ça ne me convainc pas encore.","Et chez mes patients à moi, ça change quoi ?"]);
+  }
+  if(over)return "Bon, je vais devoir vous laisser, j'ai un patient qui attend. Merci Camille.";
+  const turns=v.turns.filter(x=>x.w==="Camille").length;
+  if(isClose(n)){
+    if(v.queue.length&&turns<4){v.cur=nextObj(v);return "Attendez, avant ça. "+v.cur.doc}
+    if(v.handled.some(h=>h.hits>=2)){v.engaged=true;return "D'accord. J'ai justement un patient en tête, je vais essayer et on en reparle à votre prochain passage."}
+    return "Je vais y réfléchir. On en reparlera.";
+  }
+  if(isQuestion(n)){let r=v.P.rep[v.ri++%v.P.rep.length];if(turns>=3&&v.queue.length&&Math.random()<.5){v.cur=nextObj(v);r+=" Mais je vous préviens : "+v.cur.doc}return r}
+  if(v.queue.length&&turns>=2){v.cur=nextObj(v);return v.cur.doc}
+  if(el>=v.dur-60)return "Il va falloir conclure, j'ai du monde.";
+  return pick(["Hmm. Continuez.","D'accord, et donc ?","Je vous écoute.","Et concrètement, pour quel patient ?"]);
+}
+
+/* ================= débrief ================= */
+async function debrief(){
+  if(!visit||visit.ended)return; const v=visit; v.ended=true; window.__lastTurns=v.turns.map(x=>x.w+": "+x.t); clearInterval(tick); stopVoice(); pauseRec();
+  const el=(Date.now()-v.t0)/1000;
+  say("Visite terminée. Je passe en mode conseiller et j'analyse ta visite.","coach");
+  let d=null;
+  if(hasAI()){
+    busy=true; ui();
+    try{
+      const sys=`Tu es le conseiller de Camille Lacroix, déléguée médicale spécialiste cardiologie chez Servier. Elle vient de faire une visite simulée. Fais une analyse complète, exigeante et bienveillante, en la tutoyant, en t'appuyant d'abord sur SA BASE (argumentaire DMS, RAO, fiches, visites types). Cite les études et chiffres de la base avec leurs réserves (à valider, à l'oral seulement). Corrige ce qui est faux ou hors AMM. Phrases courtes, style oral, pas de markdown, jamais de tiret cadratin.\nBASE :\n${BASE.kb}`;
+      const user=`PROFIL : ${v.P.nom} (${v.P.pers}), tempérament ${v.temper}. Objections prévues : ${v.objs.map(o=>o.doc).join(" / ")}. Produit travaillé : ${v.prod||"libre"}. Durée : ${fmt(el)} sur ${v.dur/60} min.
+TRANSCRIPTION :
+${transcript(v)}
+Réponds uniquement avec un objet JSON de cette forme :
+{"note":0 à 10,"resume":"2 phrases","points_forts":["…"],"a_ameliorer":[{"moment":"…","tu_as_dit":"…","mieux":"la phrase exacte à dire, à l'oral"}],"objections":[{"objection":"…","evaluation":"…","reponse_rao":"2 à 3 phrases"}],"etudes":[{"nom":"…","chiffre":"…","quand":"…"}],"questions_manquees":["…"],"closing":"évaluation puis phrase idéale","a_retenir":["3 points"],"vigilance":["… ou liste vide"]}
+2 à 4 éléments dans a_ameliorer, toutes les objections abordées ou esquivées, 2 à 4 études.`;
+      d=parseJSON(await aiStream(sys,user,{tier:"complex",model:cfg.modelDeb,max:2200},null));
+    }catch(e){d=null}
+    busy=false;
+  }
+  if(!d)d=offlineDebrief(v,el);
+  renderDebrief(d,v,$("#lastDeb"),true);
+  const txt=debLines(d).join("\n");
+  hist.unshift({date:new Date().toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}),prof:v.P.nom,prod:v.prod||"",note:d.note,d,txt}); hist=hist.slice(0,15); ls.set("hist",hist); renderHist();
+  coachHist=[{q:"Débrief de ma visite",a:txt}];
+  visit=null; $("#tm").textContent=""; setKind("pres");
+  say(txt+"\nTu peux me poser une question sur ce débrief, ou dire : nouvelle visite avec un professeur.","coach");
+}
+function offlineDebrief(v,el){
+  const me=v.turns.filter(x=>x.w==="Camille").map(x=>norm(x.t)), all=me.join(" ");
+  const nq=me.filter(isQuestion).length, closed=me.some(isClose);
+  const prods=BASE.products.filter(p=>p.kw.some(k=>all.includes(k)));
+  const focus=BASE.products.find(p=>p.id===v.prod)||prods[0]||BASE.products[0];
+  const pf=[],am=[],qm=[],ob=[];let score=3;
+  if(nq>=2){pf.push(`Tu as posé ${nq} questions : tu as fait parler le médecin.`);score+=1.5}
+  else{am.push({moment:"En début de visite",tu_as_dit:nq?"Une seule question avant d'argumenter":"Pas de vraie question de découverte",mieux:"Docteur, sur quels profils de patients instaurez-vous un traitement ? Et combien de vos hypertendus sous bithérapie sont réellement à la cible ?"});qm.push("Docteur, sur quels profils de patients instaurez-vous un traitement ?")}
+  if(v.pk==="nouveau"){if(/servier/.test(all)&&/(natacha|reprend|delegu)/.test(all)){pf.push("Ta présentation était claire : Servier et la reprise du secteur de Natacha Damour.");score+=.5}else am.push({moment:"À l'ouverture",tu_as_dit:"Présentation incomplète",mieux:"Camille Lacroix, déléguée médicale spécialiste en cardiologie des Laboratoires Servier. Je reprends le secteur de Natacha Damour."})}
+  const raised=v.handled.concat(v.cur?[{o:v.cur,ans:"(pas de réponse)",hits:0,acc:false,q:false}]:[]);
+  raised.forEach(h=>{const good=h.hits>=2;if(good)score+=1.2;
+    ob.push({objection:h.o.doc,evaluation:good?`Bonne réponse : tu as utilisé ${h.hits} éléments clés de ton RAO.`+(h.acc?" Tu as bien accueilli l'objection.":" Pense à l'accueillir d'abord : je comprends, Docteur."):`Réponse trop légère : il manquait les preuves de ton RAO.`+(h.q?"":" Commence par faire préciser : "+h.o.q),reponse_rao:h.o.r})});
+  v.queue.forEach(o=>qm.push("Objection non abordée mais probable : "+o.doc));
+  if(prods.length){const p=prods[0];const f=p.facts.filter(k=>all.includes(k)).length;
+    if(f>=2){pf.push(`Sur ${p.id}, tu as cité des éléments clés de l'argumentaire.`);score+=1}
+    else am.push({moment:`Sur ${p.id}`,tu_as_dit:"Peu de chiffres ou d'études",mieux:p.points3[0].replace(/^Un : /,"")})}
+  else am.push({moment:"Dans l'argumentation",tu_as_dit:"Aucun produit clairement présenté",mieux:focus.pourqui.replace(/^Ton message : /,"")});
+  if(closed){pf.push("Tu as demandé un engagement.");score+=1.3}
+  else am.push({moment:"Au closing",tu_as_dit:"Pas de demande d'engagement",mieux:focus.fin});
+  if(/myservier|my servier/.test(all)){pf.push("Tu as pensé à MyServier.");score+=.3}
+  if(v.pk==="prof"&&!/staff/.test(all))qm.push("Proposer un staff thématique avec une date, par exemple le rationnel de la trithérapie.");
+  if(el<60&&!demo)am.unshift({moment:"Durée",tu_as_dit:"Visite très courte",mieux:"Prends le temps de deux questions, un message, une preuve et un closing."});
+  const note=Math.max(1,Math.min(10,Math.round(score)));
+  return {note,resume:`Débrief simplifié, sans IA. ${nq} question${nq>1?"s":""} posée${nq>1?"s":""}, ${raised.length} objection${raised.length>1?"s":""} traitée${raised.length>1?"s":""}, ${closed?"un closing":"pas de closing"}.`,
+    points_forts:pf.length?pf:["Tu es allée au bout de la visite : c'est la base."],a_ameliorer:am.slice(0,4),objections:ob,
+    etudes:focus.etudes.slice(0,3).map(e=>({nom:e[0],chiffre:e[1],quand:e[2]})),questions_manquees:qm,
+    closing:closed?"Tu as demandé un engagement. La formule idéale : "+focus.fin:"Il manquait la demande d'engagement. "+focus.fin,
+    a_retenir:focus.points3,vigilance:[]};
+}
+function debLines(d){
+  const L=[`Ta note : ${d.note} sur 10. ${d.resume||""}`];
+  if(d.points_forts&&d.points_forts.length)L.push("Tes points forts : "+d.points_forts.join(" "));
+  (d.a_ameliorer||[]).forEach(a=>L.push(`${a.moment} : ${a.tu_as_dit}. Il aurait mieux valu dire : ${a.mieux}`));
+  (d.objections||[]).forEach(o=>L.push(`Sur l'objection : ${o.objection} ${o.evaluation} La réponse de ton argumentaire : ${o.reponse_rao}`));
+  if(d.etudes&&d.etudes.length)L.push("Les études à citer : "+d.etudes.map(e=>`${e.nom} : ${e.chiffre}, ${e.quand}`).join(". ")+".");
+  if(d.questions_manquees&&d.questions_manquees.length)L.push("À poser la prochaine fois : "+d.questions_manquees.join(" "));
+  if(d.closing)L.push("Le closing : "+d.closing);
+  if(d.a_retenir&&d.a_retenir.length)L.push("À retenir : "+d.a_retenir.join(" "));
+  if(d.vigilance&&d.vigilance.length)L.push("Vigilance : "+d.vigilance.join(" "));
+  return L.map(clean);
+}
+function renderDebrief(d,v,host,replace){
+  const c=document.createElement("div"); c.className="deb";
+  const add=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=clean(txt);return e};
+  c.append(add("div",(v?v.P.nom:"")+((v&&v.prod)?" · "+v.prod:""),"lbl"),add("div",(d.note??"?")+" / 10","sc"),add("p",d.resume||""));
+  const list=(t,arr,fn)=>{if(!arr||!arr.length)return;c.append(add("h4",t));const ul=document.createElement("ul");arr.forEach(x=>{const li=document.createElement("li");fn(li,x);ul.append(li)});c.append(ul)};
+  list("Points forts",d.points_forts,(li,x)=>li.textContent=clean(x));
+  list("À améliorer",d.a_ameliorer,(li,x)=>li.append(add("span",x.moment+" : "+x.tu_as_dit),add("span","→ "+x.mieux,"ok")));
+  list("Objections",d.objections,(li,x)=>li.append(add("b",x.objection),document.createTextNode(" "),add("span",x.evaluation),add("span","RAO : "+x.reponse_rao,"ok")));
+  list("Études à citer",d.etudes,(li,x)=>li.textContent=clean(x.nom+" : "+x.chiffre+" ("+x.quand+")"));
+  list("À poser la prochaine fois",d.questions_manquees,(li,x)=>li.textContent=clean(x));
+  if(d.closing)c.append(add("h4","Closing"),add("p",d.closing));
+  list("À retenir",d.a_retenir,(li,x)=>li.textContent=clean(x));
+  list("Vigilance",d.vigilance,(li,x)=>li.textContent=clean(x));
+  if(replace)host.innerHTML=""; host.append(c);
+}
+
+/* ================= présentation du conseiller ================= */
+function present(q){
+  const off=offlinePresent(q);
+  if(off.strong||!hasAI()){say(off.text,"coach");coachHist.push({q,a:off.text});return}
+  const h=coachHist.slice(-4).map(x=>"Camille : "+x.q+"\nConseiller : "+x.a).join("\n");
+  const sys=`Tu es le conseiller de Camille Lacroix, déléguée médicale spécialiste cardiologie chez Servier, docteure en pharmacie. Elle révise en voiture : ta réponse est lue à voix haute au fur et à mesure. Commence directement par l'essentiel. Tutoie-la. Phrases courtes, aucun markdown, aucun tableau, aucun émoji, jamais de tiret cadratin ; pour énumérer, dis « Un, … Deux, … ». 60 à 170 mots, jusqu'à 320 pour un briefing ou une présentation complète. Appuie-toi d'abord sur SA BASE et reprends ses formulations. Signale les chiffres « à valider » ou « à l'oral seulement ». Si l'information n'est pas dans la base, dis-le et précise « hors de tes fiches ».\nBASE :\n${BASE.kb}`;
+  aiSpeak(sys,(h?"ÉCHANGES RÉCENTS :\n"+h+"\n":"")+"DEMANDE DE CAMILLE : "+q,{max:800,tier:"default"},"coach",()=>off.text).then(a=>coachHist.push({q,a}));
+}
+function visiteText(i){const v=BASE.visites[i];return [`Visite type : ${v.titre}. Objectif : ${v.objectif}`,...v.etapes.map((e,k)=>`Étape ${k+1}, ${e.t}.`+(e.q.length?` Tu demandes : ${e.q.join(" ")}`:"")+` Tu dis : ${e.d.join(" ")}`),`Le closing : ${v.closing.join(" ")}`,...v.suite].join("\n")}
+function offlinePresent(q){
+  const n=norm(q), pk=profOf(n,null), pid=prodOf(n), p=BASE.products.find(x=>x.id===pid);
+  const S=t=>({text:t,strong:true}), W=t=>({text:t,strong:false});
+  if(/visite (type|modele)|deroule/.test(n)&&BASE.visites){const V=BASE.visites;const m=n.match(/(?:type|modele|numero)\s*(\d|un|deux|trois)/);const num=m?({un:1,deux:2,trois:3}[m[1]]||+m[1]):0;
+    let i=num?num-1:p?V.findIndex(v=>norm(v.titre).includes(norm(p.id))):pid==="DYS"?1:/premier|jamais|nouveau|gamme/.test(n)?2:-1;
+    if(i>=0&&V[i])return S(visiteText(i));return S("J'ai 3 visites types : "+V.map((v,k)=>`${k+1}, ${v.titre}`).join(". ")+". Dis par exemple : lis-moi la visite type 2.");}
+  if(pk&&(/brief|je suis|prepare|questions|profil|presente|chez/.test(n)||!p))return S(BASE.profils[pk].brief);
+  if(/fil|chiffres/.test(n)&&!p)return S(BASE.fil);
+  if(/argumentaire|argu/.test(n)&&!p)return S("Ton argumentaire, en 7 étapes.\n"+BASE.argu.join("\n"));
+  if(/closing|conclure|engagement/.test(n)&&!p)return S(BASE.closings);
+  if(p){
+    if(/etude|preuve|donnee/.test(n))return S(`Les études à connaître pour ${p.id}.\n`+p.etudes.map(e=>`${e[0]} : ${e[1]}. À citer ${e[2]}.`).join("\n"));
+    if(/objection|rao/.test(n)){const os=BASE.objections.filter(o=>o.p===p.id);return S(os.length?`Les objections sur ${p.id}.\n`+os.map(o=>`Le médecin dit : ${o.doc} Ta question : ${o.q} Ta réponse : ${o.r}`).join("\n"):`Pas d'objection dédiée à ${p.id} dans ton RAO. `+p.pourqui)}
+    if(/dosage|posolog|prescri|comprime/.test(n))return S(`${p.id}. ${p.dosages}`);
+    if(/amm|indication|piege|contre indic|ci\b/.test(n))return S(`${p.id}. ${p.amm} ${p.pieges}`);
+    if(/phrase de fin|closing|conclu|resume/.test(n))return S(p.fin);
+    if(/pour qui|quel patient|position|cible|message/.test(n))return S(`${p.id}. ${p.pourqui}`);
+    if(/compos|molecule/.test(n))return S(`${p.id}. ${p.compo}`);
+    if(/point|retenir|important|essentiel/.test(n))return S(`Les 3 points à retenir sur ${p.id}.\n`+p.points3.join("\n"));
+    const t=`${p.id}. ${p.compo} ${p.pourqui}\n`+p.points3.join("\n")+"\n"+p.fin;
+    return n.split(" ").length<=6?S(t):W(t);
+  }
+  if(pid==="DYS")return S("En dyslipidémie, deux produits, deux patients.\n"+BASE.products.filter(x=>x.g==="DYS").map(x=>x.id+". "+x.pourqui.replace(/^Ton message : /,"")).join("\n")+"\nLa question qui fait le pont : J'imagine, Docteur, que vous voyez aussi des patients avec un LDL élevé qui n'ont pas fait d'événement ?");
+  if(pid==="HTA")return S("En HTA, qui pour qui.\n"+BASE.products.filter(x=>x.g==="HTA").map(x=>x.id+". "+x.pourqui.replace(/^Ton message : /,"")).join("\n"));
+  if(/objection/.test(n))return W("Tes objections les plus fréquentes.\n"+BASE.objections.slice(0,6).map(o=>`${o.doc} Réponse : ${o.r}`).join("\n"));
+  return W("Je n'ai pas compris le sujet. Dis par exemple : les études de Triplixam, les 3 points de Coveram, les objections de Liporosa, le fil des chiffres, ou briefing angiologue.");
+}
+
+/* ================= objections éclair ================= */
+function startDrill(prod){
+  stopVoice(); visit=null; clearInterval(tick); $("#tm").textContent="";
+  const pool=BASE.objections.filter(o=>!prod||o.p===prod||o.g===prod);
+  drill={pool:shuffle(pool.length?pool:BASE.objections),i:0}; drill.cur=drill.pool[0]; ui();
+  say("Objections éclair. Le médecin te lance une objection, tu réponds comme en visite.","coach");
+  say(drill.cur.doc,"med");
+}
+async function drillTurn(ans){
+  const o=drill.cur, n=norm(ans), hits=o.keys.filter(k=>n.includes(k)).length;
+  drill.i++; const next=drill.pool[drill.i%drill.pool.length]; drill.cur=next;
+  const off=()=>(hits>=2?`Bien : ${hits} éléments clés de ton RAO.`:"Il manquait des preuves.")+` Ta question pour faire préciser : ${o.q} La réponse de ton RAO : ${o.r}`;
+  if(!hasAI())say(off(),"coach");
+  else await aiSpeak(`Tu es le conseiller de Camille, déléguée Servier, qui s'entraîne aux objections à l'oral. Évalue sa réponse à partir de SON RAO, en la tutoyant, de façon directe : ce qui était bien, ce qui manquait, puis la réponse idéale en 2 à 4 phrases orales (accueil, question pour faire préciser, preuve, relance). 110 mots maximum, pas de markdown, jamais de tiret cadratin.\nBASE :\n${BASE.kb}`,`OBJECTION : ${o.doc}\nRÉPONSE DE CAMILLE : ${ans}\nTon retour :`,{max:350,tier:"default"},"coach",off);
+  if(drill)say("Objection suivante. "+next.doc,"med");
+}
+
+/* ================= session mains libres ================= */
+function startSession(){
+  unlockAudio(); session=true; manual=false; needTap=false; warn("");
+  if(!micOK()){warn(micHelp());session=false}
+  else recStart();
+  if(kind==="visite"&&!visit&&!drill){startVisit($("#selProf").value,$("#selProd").value);return}
+  if(!visit&&!drill)say(kind==="pres"?"Je t'écoute. Quel sujet ?":"Je t'écoute.","coach");
+  else afterSpeech();
+}
+function endAll(){
+  session=false; manual=false; needTap=false; demo=false; pauseRec(); stopVoice(); drill=null; ui();
+}
+
+/* ================= démo ================= */
+async function typeLine(t){stage("me","");heard="";for(let i=1;i<=t.length;i+=3){if(!demo)return;heard=t.slice(0,i);showHeard();await sleep(28)}heard=t;showHeard();await sleep(500);heard="";showHeard()}
+async function runDemo(){
+  if(!BASE)return; endAll(); demo=true; unlockAudio(); setKind("visite"); ui();
+  say("Démo : une visite chez un angiologue, en mode mains libres. Tu n'as rien à faire, regarde et écoute.","coach"); await idle();
+  const lines=["Fais-moi la visite d'un angiologue sur Coveram",
+    "Bonjour docteur. Combien de patients artéritiques voyez-vous par semaine, et qui gère leur LDL et leur tension ?",
+    "Une plaque fémorale significative fait passer votre patient en très haut risque, cible 0,55. Et pour la tension, Coveram associe périndopril et amlodipine en un comprimé.",
+    "Je comprends, docteur. Chez quel profil et dans quelle proportion ? Associé à un IEC, l'amlodipine donne 38 % d'œdèmes en moins et 62 % d'arrêts en moins.",
+    "Qu'est-ce qui vous manquerait pour le prescrire vous-même ? Aujourd'hui, quel patient avez-vous en tête ?",
+    "Visite terminée"];
+  for(let i=0;i<lines.length;i++){
+    if(!demo)return;
+    await typeLine(lines[i]); if(!demo)return;
+    handle(lines[i]);
+    if(i===0&&visit){const oe=BASE.objections.find(o=>o.id==="oedeme"),my=BASE.objections.find(o=>o.id==="myalg");visit.objs=[oe,my].filter(Boolean);visit.queue=visit.objs.slice();visit.nom="Dr Fabre"}
+    await sleep(200); await idle(); await sleep(400);
+  }
+  if(demo){demo=false;ui();say("Fin de la démo. Pour t'entraîner, touche Démarrer : ensuite tu parles, tout est automatique.","coach")}
+}
+
+/* ================= onglets & construction ================= */
+function setKind(k){kind=k;$("#kVis").setAttribute("aria-pressed",k==="visite");$("#kPres").setAttribute("aria-pressed",k==="pres");$("#optVis").hidden=k!=="visite";$("#optPres").hidden=k!=="pres";
+  if(!visit&&!drill&&!qRun&&!demo)stage("coach",k==="visite"?"Choisis le médecin et le produit, puis touche Démarrer. Ensuite tu parles, sans rien toucher : l'envoi part tout seul quand tu te tais.":"Touche Démarrer et dis ce que tu veux : les études de Triplixam, les 3 points de Coveram, briefing angiologue, lis-moi la visite type 2…");ui()}
+function buildUI(){
+  $("#selProf").innerHTML=`<option value="hasard">Médecin au hasard</option>`+Object.entries(BASE.profils).map(([k,p])=>`<option value="${esc(k)}">${esc(p.nom)}</option>`).join("");
+  $("#selProf").value="lib";
+  $("#selProd").innerHTML=`<option value="">Produit : libre</option>`+BASE.products.map(p=>`<option>${esc(p.id)}</option>`).join("")+`<option value="HTA">Toute l'HTA</option><option value="DYS">Toute la dyslipidémie</option>`;
+  const chips=[["Visite type Triplixam","Lis-moi la visite type Triplixam"],["Études Triplixam","Présente-moi les études importantes de Triplixam"],["3 points Liporosa","Les 3 points à retenir sur Liporosa"],["Briefing angiologue","Je suis un médecin vasculaire, briefe-moi"],["Fil des chiffres","Récite-moi le fil des chiffres"],["Objections éclair","Objections éclair"],["Argumentaire","Présente-moi mon argumentaire"]];
+  $("#optPres").innerHTML=chips.map((c,i)=>`<button type="button" data-chip="${i}">${esc(c[0])}</button>`).join("");
+  $("#optPres").onclick=e=>{const b=e.target.closest("[data-chip]");if(!b)return;unlockAudio();stopVoice();pauseRec();handle(chips[+b.dataset.chip][1])};
+  const F=[];
+  const V=BASE.visites||[];
+  if(V.length)F.push(`<div class="sec"><h2>Visites types</h2>`+V.map((v,i)=>`<details class="it"><summary>${esc(v.titre)}</summary><div class="bd vt">
+    <p class="lbl">${esc(v.cible)} · ${esc(v.duree)}</p><p><b>Objectif :</b> ${esc(v.objectif)}</p>
+    ${v.etapes.map((e,k)=>`<div class="st"><div class="sn">${k+1}</div><div><h4>${esc(e.t)}</h4>${e.q.length?`<ul class="qs">${e.q.map(q=>`<li>« ${esc(q)} »</li>`).join("")}</ul>`:""}${e.d.length?`<ul>${e.d.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>`:""}</div></div>`).join("")}
+    <div class="st"><div class="sn">✓</div><div><h4>Closing</h4><ul class="qs">${v.closing.map(q=>`<li>« ${esc(q)} »</li>`).join("")}</ul>${v.suite.length?`<ul>${v.suite.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>`:""}</div></div>
+    <button class="say" type="button" data-say="v${i}">Écouter la visite</button></div></details>`).join("")+`</div>`);
+  F.push(`<div class="sec"><h2>Produits</h2>`+BASE.products.map((p,i)=>`<details class="it"><summary>${esc(p.id)}<span class="tg">${p.g==="HTA"?"HTA":"Dyslipidémie"}</span></summary><div class="bd">
+    <p>${esc(p.compo)}</p><h4>Pour qui</h4><p>${esc(p.pourqui)}</p><h4>3 points à retenir</h4><ul>${p.points3.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <h4>Dosages</h4><p>${esc(p.dosages)}</p><h4>AMM</h4><p>${esc(p.amm)}</p><h4>Études</h4><ul>${p.etudes.map(e=>`<li><b>${esc(e[0])}</b> : ${esc(e[1])}</li>`).join("")}</ul>
+    <h4>Pièges</h4><p>${esc(p.pieges)}</p><h4>Phrase de fin</h4><p>${esc(p.fin)}</p><button class="say" type="button" data-say="p${i}">Écouter</button></div></details>`).join("")+`</div>`);
+  F.push(`<div class="sec"><h2>Objections (RAO)</h2>`+BASE.objections.map((o,i)=>`<details class="it"><summary>${esc(o.doc)}<span class="tg">${esc(o.p)}</span></summary><div class="bd"><h4>Faire préciser</h4><p>${esc(o.q)}</p><h4>Réponse</h4><p>${esc(o.r)}</p><button class="say" type="button" data-say="o${i}">Écouter</button></div></details>`).join("")+`</div>`);
+  F.push(`<div class="sec"><h2>Profils de médecins</h2>`+Object.entries(BASE.profils).map(([k,p])=>`<details class="it"><summary>${esc(p.nom)}</summary><div class="bd"><p>${esc(p.brief)}</p><button class="say" type="button" data-say="b${esc(k)}">Écouter</button></div></details>`).join("")+`</div>`);
+  F.push(`<div class="sec"><h2>Argumentaire</h2><details class="it"><summary>Les 7 étapes</summary><div class="bd">${BASE.argu.map(a=>`<p>${esc(a)}</p>`).join("")}<button class="say" type="button" data-say="argu">Écouter</button></div></details><details class="it"><summary>Le fil des chiffres</summary><div class="bd"><p>${esc(BASE.fil)}</p><button class="say" type="button" data-say="fil">Écouter</button></div></details><details class="it"><summary>Mes closings</summary><div class="bd"><p>${esc(BASE.closings)}</p><button class="say" type="button" data-say="clo">Écouter</button></div></details></div>`);
+  $("#fiches").innerHTML=F.join("");
+  $("#fiches").onclick=e=>{const b=e.target.closest("[data-say]");if(!b)return;unlockAudio();const k=b.dataset.say;let t="";
+    if(k[0]==="p"&&!isNaN(k.slice(1))){const p=BASE.products[+k.slice(1)];t=[p.id,p.pourqui,...p.points3,p.fin].join("\n")}
+    else if(k[0]==="o"&&!isNaN(k.slice(1))){const o=BASE.objections[+k.slice(1)];t=`Le médecin dit : ${o.doc}\nTa question : ${o.q}\nTa réponse : ${o.r}`}
+    else if(k[0]==="v")t=visiteText(+k.slice(1));
+    else if(k[0]==="b")t=BASE.profils[k.slice(1)].brief; else if(k==="argu")t=BASE.argu.join("\n"); else if(k==="fil")t=BASE.fil; else if(k==="clo")t=BASE.closings;
+    stopVoice(); enqueue(t,"coach")};
+  renderHist(); setKind(kind);
+  $("#baseInfo").textContent=`Base chargée : ${BASE.products.length} produits, ${BASE.objections.length} objections, ${Object.keys(BASE.profils).length} profils, ${(BASE.visites||[]).length} visites types (version ${BASE.version}).`;
+}
+function renderHist(){
+  const h=$("#histList"); if(!hist.length){h.innerHTML=`<p class="small">Tes débriefs apparaîtront ici après tes visites.</p>`;return}
+  h.innerHTML=""; hist.forEach(x=>{const d=document.createElement("details");d.className="it";const s=document.createElement("summary");s.textContent=`${x.date} · ${x.prof}${x.prod?" · "+x.prod:""}`;const tg=document.createElement("span");tg.className="tg";tg.textContent=x.note+"/10";s.append(tg);const b=document.createElement("div");b.className="bd";
+    if(x.d)renderDebrief(x.d,null,b,false);const bt=document.createElement("button");bt.className="say";bt.type="button";bt.textContent="Écouter";bt.onclick=()=>{unlockAudio();stopVoice();enqueue(x.txt,"coach")};b.append(bt);d.append(s,b);h.append(d)});
+}
+function diag(){
+  const d=$("#diag"); if(!d)return;
+  d.innerHTML=[["Reconnaissance vocale",capDict?"oui (Claude)":SR?"oui (navigateur)":"non"],["Voix",capTts?"oui (Claude)":("speechSynthesis" in window)?"oui ("+voiceList().length+" voix françaises)":"non"],["Ouvert depuis l'écran d'accueil",isStandalone?"oui":"non"],["Réseau",navigator.onLine?"oui":"non"],["Dernière erreur micro",lastErr||"aucune"]].map(r=>`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")+(lastErr?`<p class="small">${esc(micHelp(lastErr))}</p>`:"");
+}
+function aiSettings(){
+  const b=$("#aiBody");
+  if(capSample){b.innerHTML=`<p class="small">Tu utilises l'outil dans Claude : l'IA est déjà connectée, aucune clé n'est nécessaire.</p>`;return}
+  b.innerHTML=`<p class="small" style="margin-top:0">Sans clé, tout marche hors ligne et instantanément : médecin scénarisé avec tes objections, débrief par mots-clés, présentations tirées de tes fiches. Avec une clé API Anthropic et du réseau, le médecin improvise, les questions libres ont une réponse et le débrief est complet.</p>
+  <div class="row full"><input type="password" id="key" placeholder="Clé API (sk-ant-…)" autocomplete="off"></div>
+  <div class="row"><label for="model">Vitesse des réponses</label><select id="model"><option value="claude-haiku-5-5">Très rapide (Haiku)</option><option value="claude-sonnet-5-5">Plus fin (Sonnet)</option></select></div>
+  <div class="row"><span class="small" id="keyMsg"></span><button class="btn gh" id="test" type="button">Tester</button></div>
+  <p class="small">La clé reste uniquement sur ce téléphone. Chaque visite consomme un peu de crédit API sur ton compte Anthropic.</p>`;
+  $("#key").value=cfg.key; $("#model").value=cfg.model;
+  $("#key").onchange=()=>{cfg.key=$("#key").value.trim();saveCfg();pill()};
+  $("#model").onchange=()=>{cfg.model=$("#model").value;saveCfg()};
+  $("#test").onclick=async()=>{cfg.key=$("#key").value.trim();saveCfg();pill();$("#keyMsg").textContent="Test…";try{const r=await aiStream("Réponds en un mot.","Dis bonjour.",{max:20},null);$("#keyMsg").textContent="Connecté ✓ "+clean(r).slice(0,20)}catch(e){$("#keyMsg").textContent=e.code==="bad_key"?"Clé refusée":navigator.onLine?"Erreur : "+(e.message||e.code||"inconnue").slice(0,60):"Pas de réseau"}};
+}
+function onboard(){
+  const o=$("#onboard"); o.hidden=false; $("#homeMain").hidden=true;
+  o.innerHTML=`<div class="card"><h3>Première ouverture : importe ta base</h3><p class="small">Tes argumentaires et ton RAO ne sont jamais publics sur GitHub : ils sont dans <b>base.json</b>, que tu importes une seule fois. Ensuite tout reste sur ton téléphone et marche hors ligne.</p><label class="file" style="margin-top:12px">Choisir base.json<input type="file" id="obFile" accept=".json,application/json"></label><p class="small" id="obMsg"></p></div>`;
+  $("#obFile").onchange=e=>importBase(e.target.files[0],$("#obMsg"));
+}
+function importBase(file,msg){
+  if(!file)return; const r=new FileReader();
+  r.onload=()=>{try{const b=JSON.parse(r.result);if(!b.products||!b.objections||!b.profils)throw 0;BASE=b;ls.set("base",b);$("#onboard").hidden=true;$("#homeMain").hidden=false;buildUI();if(msg)msg.textContent="Base importée ✓"}catch(e){if(msg)msg.textContent="Ce fichier n'est pas une base valide."}};
+  r.readAsText(file);
+}
+
+/* ================= événements ================= */
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll("main.page").forEach(m=>m.classList.toggle("act",m.id==="tab-"+b.dataset.tab));$("#tab-home").style.display=b.dataset.tab==="home"?"block":"none";if(b.dataset.tab==="set")diag();window.scrollTo(0,0)};
+$("#kVis").onclick=()=>{if(drill){drill=null}setKind("visite")};
+$("#kPres").onclick=()=>{if(visit)return;setKind("pres")};
+$("#go").onclick=()=>{
+  if(!BASE)return; unlockAudio();
+  if(demo){endAll();return}
+  if(needTap){needTap=false;session=true;resumeRec();return}
+  if(qRun){stopVoice();if(session){manual=false;resumeRec()}return}
+  if(busy||streaming)return;
+  if(!session){startSession();return}
+  session=false; pauseRec(); ui();
+};
+$("#rec").onclick=()=>{
+  unlockAudio(); if(demo)return;
+  if(recOn&&manual){manual=false;pauseRec();ui();return}
+  stopVoice(); manual=true; recWanted=true; warn("");
+  if(kind==="visite"&&!visit&&!drill){startVisit($("#selProf").value,$("#selProd").value);return}
+  if(!recStart()){manual=false;warn(micHelp(lastErr))}
+  ui();
+};
+$("#send").onclick=()=>{unlockAudio();if(demo)return;stopVoice();sendNow()};
+$("#end").onclick=()=>{
+  unlockAudio();
+  if(demo){endAll();stage("coach","Démo arrêtée.");return}
+  if(visit){pauseRec();stage("me","Visite terminée");debrief();return}
+  endAll(); coachHist=[]; setKind(kind);
+};
+$("#form").onsubmit=e=>{e.preventDefault();unlockAudio();stopVoice();sendNow()};
+$("#demoBtn").onclick=()=>runDemo();
+$("#helpBtn").onclick=()=>{document.querySelector('[data-tab="set"]').click();setTimeout(()=>$("#cmds").scrollIntoView({behavior:"smooth"}),50)};
+$("#baseFile").onchange=e=>importBase(e.target.files[0],$("#baseInfo"));
+$("#tMic").onclick=()=>{unlockAudio();const o=$("#tOut");o.textContent="Parle maintenant…";if(!micOK()){o.textContent=micHelp();return}
+  if(!SR&&capDict){o.textContent="Micro Claude actif : teste depuis l'accueil.";return}
+  try{const t=new SR();t.lang="fr-FR";t.interimResults=true;t.onresult=e=>{o.textContent="J'ai entendu : « "+Array.from(e.results).map(r=>r[0].transcript).join(" ")+" »"};t.onerror=e=>{lastErr=e.error;o.textContent="Erreur : "+e.error+". "+micHelp(e.error);diag()};t.onend=()=>{diag()};t.start();setTimeout(()=>{try{t.stop()}catch(e){}},5000)}catch(e){o.textContent="Erreur : "+e.message}};
+$("#tVoice").onclick=()=>{unlockAudio();stopVoice();enqueue("Bonjour Camille, comment puis-je vous aider ?","med");enqueue("Et moi, je suis ton conseiller.","coach")};
+[["rate","value"],["dur","value"],["sil","value"],["vMed","value"],["vCoach","value"]].forEach(([k,p])=>{const el=$("#"+k);el[p]=cfg[k];el.addEventListener("change",()=>{cfg[k]=el[p];saveCfg()})});
+addEventListener("online",pill);addEventListener("offline",pill);
+if("speechSynthesis" in window){speechSynthesis.onvoiceschanged=loadVoices}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&recOn&&session){pauseRec();setNeedTap()}});
+$("#tab-home").style.display="block";
+
+/* ================= démarrage ================= */
+loadVoices(); aiSettings(); ui(); diag();
+if(BASE)buildUI(); else onboard();
+if(!window.__ARTIFACT&&"serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("./sw.js").catch(()=>{})}
+if(window.claude&&window.claude.use){
+  (async()=>{const [s,t,d]=await Promise.all(["sample","tts","dictation"].map(n=>window.claude.use(n).catch(()=>null)));
+    capSample=s;capTts=t;capDict=d;
+    if(capDict)try{wireDict()}catch(e){capDict=null}
+    loadVoices(); aiSettings(); ui(); diag();
+  })();
+}
+}
+
+</script>
+</body>
+</html>
